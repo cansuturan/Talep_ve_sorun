@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>İstanbul Minibüs – Talep Haritası</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <style>
+        :root { --bg-color: #0b0b0b; --panel-bg: rgba(20, 20, 20, 0.85); --accent-blue: #00d2ff; --border-style: 1px solid rgba(255, 255, 255, 0.1); }
+        body { margin: 0; background: var(--bg-color); color: #fff; font-family: 'Inter', sans-serif; overflow: hidden; }
+        #map { height: 100vh; width: 100%; cursor: crosshair; }
+        #panel { position: absolute; top: 20px; left: 20px; width: 340px; max-height: 90vh; background: var(--panel-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 24px; border-radius: 20px; z-index: 1000; box-shadow: 0 8px 32px rgba(0,0,0,0.8); border: var(--border-style); display: flex; flex-direction: column; gap: 15px; overflow-y: auto; box-sizing: border-box; }
+        h2 { margin: 0; font-size: 18px; color: var(--accent-blue); }
+        .input-group { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+        label { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; }
+        input, select { background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 12px; color: #fff; width: 100%; box-sizing: border-box; }
+        button { background: linear-gradient(135deg, var(--accent-blue) 0%, #0072ff 100%); color: #000 !important; border: none; padding: 12px; border-radius: 8px; font-weight: 700; cursor: pointer; text-transform: uppercase; font-size: 11px; width: 100%; display: block; }
+        .btn-update { background: linear-gradient(135deg, #00ff88 0%, #00bd6a 100%); }
+        .nav-link { color: #fff; text-decoration: none; font-size: 15px; font-weight: 700; text-align: center; display: block; margin-bottom: 20px; background: rgba(255,255,255,0.1); padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); transition: 0.3s; }
+        .nav-link:hover { background: rgba(255,255,255,0.2); border-color: var(--accent-blue); }
+        .talep-item { padding: 12px; border-bottom: var(--border-style); display: flex; justify-content: space-between; align-items: flex-start; font-size: 12px; gap: 10px; }
+        .talep-info { flex: 1; }
+        .action-btns { display: flex; gap: 10px; align-items: center; }
+        .edit-btn { color: var(--accent-blue); cursor: pointer; font-size: 14px; }
+        .delete-btn { color: #ff4444; cursor: pointer; font-size: 18px; font-weight: bold; }
+        @media (max-width: 768px) { #panel { top: auto; bottom: 0; left: 0; width: 100%; max-height: 50vh; border-radius: 20px 20px 0 0; } #mobileToggle { display: block !important; position: absolute; top: -40px; left: 50%; transform: translateX(-50%); background: var(--panel-bg); padding: 5px 20px; border-radius: 10px 10px 0 0; color: #fff; font-size: 12px; } }
+        #mobileToggle { display: none; cursor: pointer; border: var(--border-style); }
+    </style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+    <div id="mobileToggle" onclick="togglePanel()">Paneli Gizle/Aç</div>
+    <a href="index.html" class="nav-link">← ANA PORTALA DÖN</a>
+    
+    <!-- TÜMÜNÜ TEMİZLE BUTONU (PANEL İÇİ) -->
+    <div id="clearAllBtn" onclick="tumunuTemizle()" style="text-align:center; margin-bottom:20px; color:rgba(255,255,255,0.6); cursor:pointer; font-size:12px; font-weight:600; transition:0.3s; display:flex; align-items:center; justify-content:center; gap:8px;" onmouseover="this.style.color='#ff4444'" onmouseout="this.style.color='rgba(255,255,255,0.6)'">
+        <span>🗑️ Tüm Talepleri Temizle</span>
+    </div>
+
+    <h2 id="formTitle">Talep Merkezi</h2>
+    
+    <div id="addDemandForm" style="display: none; flex-direction: column; gap: 15px;">
+        <div class="input-group">
+            <label>Talep Türü</label>
+            <select id="talepTuru">
+                <option value="Durak Talebi">Yeni Durak</option>
+                <option value="Hat Talebi">Yeni Hat</option>
+                <option value="Ek Sefer">Sefer Artışı</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label>Not</label>
+            <input type="text" id="talepNot" placeholder="Neden burası?">
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button id="saveBtn" onclick="talepKaydet()">Talebi Kaydet</button>
+            <button id="cancelBtn" onclick="formKapat()" class="secondary" style="width: auto; background: rgba(255,0,0,0.2);">İptal</button>
+        </div>
+    </div>
+
+    <div id="clickHint">
+        <p style="text-align:center; padding:15px; border:1px dashed #444; border-radius:10px; font-size:12px; color:#aaa">
+            Yeni talep için haritaya dokunun veya listeden düzenleyin.
+        </p>
+    </div>
+
+    <div class="talep-liste">
+        <label>Kayıtlı Taleplerim</label>
+        <div id="talepContainer"></div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="minibus_data.js"></script>
+<script>
+    var map = L.map('map', { zoomControl: false }).setView([41.01, 28.97], 11);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png").addTo(map);
+    
+    var talepler = JSON.parse(localStorage.getItem('minibus_talepler') || '[]');
+    var markerLayer = L.layerGroup().addTo(map);
+    var tempMarker = null;
+    var düzenlemeId = null;
+
+    function togglePanel() { 
+        var p = document.getElementById('panel'); 
+        p.style.bottom = (p.style.bottom === "0px" || p.style.bottom === "") ? "-45vh" : "0px"; 
+    }
+
+    function verileriYukle() { 
+        if (window.minibusData) { 
+            L.geoJSON(window.minibusData, { style: { color: "#fff", weight: 3, opacity: 0.5 } }).addTo(map); 
+        } 
+        talepleriGoster(); 
+    }
+
+    map.on('click', function(e) {
+        düzenlemeId = null;
+        formAc(e.latlng, "Yeni Talep Oluştur", "Talebi Kaydet");
+    });
+
+    function formAc(latlng, title, btnText, existingData = null) {
+        if (tempMarker) map.removeLayer(tempMarker);
+        
+        tempMarker = L.marker(latlng).addTo(map);
+        document.getElementById('addDemandForm').style.display = 'flex';
+        document.getElementById('clickHint').style.display = 'none';
+        document.getElementById('formTitle').innerText = title;
+        document.getElementById('saveBtn').innerText = btnText;
+        document.getElementById('addDemandForm').dataset.latlng = JSON.stringify(latlng);
+
+        if (existingData) {
+            document.getElementById('talepTuru').value = existingData.tur;
+            document.getElementById('talepNot').value = existingData.not;
+            document.getElementById('saveBtn').classList.add('btn-update');
+        } else {
+            document.getElementById('talepTuru').selectedIndex = 0;
+            document.getElementById('talepNot').value = "";
+            document.getElementById('saveBtn').classList.remove('btn-update');
+        }
+        
+        if (window.innerWidth < 768) { document.getElementById('panel').style.bottom = "0px"; }
+    }
+
+    function formKapat() {
+        if (tempMarker) map.removeLayer(tempMarker);
+        document.getElementById('addDemandForm').style.display = 'none';
+        document.getElementById('clickHint').style.display = 'block';
+        document.getElementById('formTitle').innerText = "Talep Merkezi";
+        düzenlemeId = null;
+    }
+
+    function talepKaydet() {
+        var tur = document.getElementById('talepTuru').value;
+        var not = document.getElementById('talepNot').value;
+        var latlng = JSON.parse(document.getElementById('addDemandForm').dataset.latlng);
+
+        if (düzenlemeId) {
+            // Düzenleme
+            var index = talepler.findIndex(t => t.id === düzenlemeId);
+            talepler[index].tur = tur;
+            talepler[index].not = not;
+            talepler[index].latlng = latlng;
+        } else {
+            // Yeni Ekleme
+            talepler.push({ id: Date.now(), tur: tur, not: not, latlng: latlng });
+        }
+
+        localStorage.setItem('minibus_talepler', JSON.stringify(talepler));
+        formKapat();
+        talepleriGoster();
+        alert(düzenlemeId ? "Talep güncellendi." : "Talep kaydedildi.");
+    }
+
+    function talepleriGoster() {
+        markerLayer.clearLayers();
+        var container = document.getElementById('talepContainer');
+        container.innerHTML = "";
+
+        talepler.forEach(t => {
+            L.circleMarker(t.latlng, { radius: 7, fillColor: "#00d2ff", color: "#fff", weight: 2, fillOpacity: 0.8 })
+                .addTo(markerLayer)
+                .bindPopup(`<b>${t.tur}</b><br>${t.not}`);
+
+            var div = document.createElement("div");
+            div.className = "talep-item";
+            div.innerHTML = `
+                <div class="talep-info"><b>${t.tur}</b><br><span style="color:#888">${t.not}</span></div>
+                <div class="action-btns">
+                    <span class="edit-btn" onclick="talepDuzenle(${t.id})">Düzenle</span>
+                    <span class="delete-btn" onclick="talepSil(${t.id})">×</span>
+                </div>`;
+            container.appendChild(div);
+        });
+    }
+
+    function talepSil(id) {
+        if(confirm("Bu talebi silmek istediğinize emin misiniz?")) {
+            talepler = talepler.filter(t => t.id !== id);
+            localStorage.setItem('minibus_talepler', JSON.stringify(talepler));
+            talepleriGoster();
+        }
+    }
+
+    function talepDuzenle(id) {
+        var talep = talepler.find(t => t.id === id);
+        if (talep) {
+            düzenlemeId = id;
+            map.setView(talep.latlng, 15);
+            formAc(talep.latlng, "Talebi Düzenle", "Güncelle", talep);
+        }
+    }
+
+    function tumunuTemizle() {
+        if(confirm("Tüm taleplerinizi silmek istediğinize emin misiniz? Bu işlem geri alınamaz.")) {
+            localStorage.removeItem('minibus_talepler');
+            location.reload();
+        }
+    }
+
+    window.onload = verileriYukle;
+</script>
+</body>
+</html>

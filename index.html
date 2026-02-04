@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>İstanbul Minibüs Veri Platformu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; background: #0b0b0b; color: white; font-family: 'Inter', sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; text-align: center; }
+        .container { max-width: 800px; padding: 20px; }
+        h1 { font-size: 32px; margin-bottom: 10px; color: #0055ff; text-shadow: 0 0 20px rgba(0, 85, 255, 0.4); }
+        p { color: #888; margin-bottom: 40px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+        .card { 
+            background: rgba(255, 255, 255, 0.03); 
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+            padding: 40px 20px; 
+            border-radius: 24px; 
+            text-decoration: none; 
+            color: white; 
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            display: flex; 
+            flex-direction: column; 
+            gap: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+        .card::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 4px;
+            background: #00ff88;
+            transition: 0.4s;
+            transform: translateX(-50%);
+            box-shadow: 0 0 20px #00ff88;
+        }
+        .card:hover { 
+            background: rgba(255, 255, 255, 0.08); 
+            transform: translateY(-10px); 
+            border-color: rgba(0, 255, 136, 0.5);
+            box-shadow: 0 10px 40px rgba(0, 255, 136, 0.15);
+        }
+        .card:hover::after {
+            width: 100%;
+        }
+        .card:nth-child(2)::after { background: #00d2ff; box-shadow: 0 0 20px #00d2ff; }
+        .card:nth-child(2):hover { border-color: rgba(0, 210, 255, 0.5); box-shadow: 0 10px 40px rgba(0, 210, 255, 0.15); }
+        /* Custom Icons */
+        .icon-box {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .analiz-icon {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #00ff88;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 2s linear infinite;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+        }
+        .analiz-icon::before {
+            content: '';
+            width: 10px;
+            height: 10px;
+            background: #00ff88;
+            border-radius: 50%;
+            box-shadow: 0 0 15px #00ff88;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .talep-icon {
+            font-size: 40px;
+            filter: drop-shadow(0 0 10px #00d2ff);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Minibüs Veri Platformu</h1>
+        <p>İstanbul minibüs hatları analiz ve talep portalı</p>
+        <div class="grid">
+            <a href="1_sorun_analizi.html" class="card">
+                <div class="icon-box">
+                    <div class="analiz-icon"></div>
+                </div>
+                <h2>Sorun Analizi</h2>
+                <span style="font-size:12px; color:#aaa">Mevcut hatlardaki yoğunluğu bildir</span>
+            </a>
+            
+            <a href="2_talep_haritasi.html" class="card">
+                <div class="icon-box">
+                    <div class="talep-icon">📍</div>
+                </div>
+                <h2>Talep Haritası</h2>
+                <span style="font-size:12px; color:#aaa">Yeni durak veya hat talep et</span>
+            </a>
+        </div>
+    </div>
+</body>
+</html>
